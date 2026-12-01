@@ -60,7 +60,7 @@ function MiniChart({
   return (
     <div>
       <p className="mb-1 text-[11px] font-semibold text-slate-400">{title}</p>
-      <ResponsiveContainer width="100%" height={92}>
+      <ResponsiveContainer width="100%" height={170}>
         <LineChart data={data} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
           <XAxis dataKey="time" tick={AXIS_TICK} interval="preserveStartEnd" minTickGap={40} />

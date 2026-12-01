@@ -13,10 +13,14 @@ function parseSteps(actionGuide: string): string[] {
 export default function ActionChecklist({
   siteId,
   onComplete,
+  showReference = true,
 }: {
   siteId: SiteId;
   /** 체크리스트 항목을 전부 체크한 "그 순간"에 한 번만 호출된다 (다시 열어도 중복 호출 안 됨). */
   onComplete?: () => void;
+  /** 근거 문서 출처("참고: ...") 한 줄을 보여줄지 - AI 장애 진단 화면은 카드가 이미 정보가
+   *  많아 이 한 줄을 생략해 달라는 요청으로 추가됨. 기본값은 기존 동작(표시) 유지. */
+  showReference?: boolean;
 }) {
   const [guide, setGuide] = useState<FaultGuide | null>(null);
   const [checked, setChecked] = useState<boolean[]>([]);
@@ -154,7 +158,9 @@ export default function ActionChecklist({
         </div>
       )}
 
-      <p className="mt-2 text-[11px] text-blue-400/70">참고: {guide.reference}</p>
+      {showReference && (
+        <p className="mt-2 text-[11px] text-blue-400/70">참고: {guide.reference}</p>
+      )}
     </div>
   );
 }

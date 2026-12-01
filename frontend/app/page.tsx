@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSharedMultiSiteTelemetry } from "@/lib/MultiSiteTelemetryContext";
 import { type SiteState } from "@/lib/useMultiSiteTelemetry";
@@ -45,14 +45,64 @@ function DeltaBadge({ pct }: { pct: number | null }) {
   );
 }
 
+const KPI_FLASH_MS = 5000;
+
+/** 값이 "바뀐 순간" true가 됐다가 5초 뒤 저절로 false로 돌아온다 - KPI 카드 배경을 잠깐 진하게
+ *  강조했다가 다시 연하게 되돌리는 데 쓴다. 마운트 시점 값은 변화로 치지 않는다(최초 로딩에서
+ *  전부 깜빡이지 않도록). */
+function useFlashOnChange(value: string): boolean {
+  const [flash, setFlash] = useState(false);
+  const prevRef = useRef(value);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (prevRef.current === value) return;
+    prevRef.current = value;
+    setFlash(true);
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = setTimeout(() => setFlash(false), KPI_FLASH_MS);
+  }, [value]);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
+  return flash;
+}
+
+type KpiTone = "blue" | "emerald" | "amber" | "red" | "sky" | "purple" | "cyan" | "rose" | "indigo";
+
+// 카드 배경/테두리를 아이콘과 같은 테마 색 계열로 맞추되, 평소엔 연하게(/5, /20) 두고 값이
+// 바뀐 직후에만 진하게(/25, /60) 바꿔서 "방금 갱신됨"을 눈에 띄게 한다. 클래스 전체를 그대로
+// 문자열로 써둬야 Tailwind가 빌드 시점에 정적으로 인식한다(동적 템플릿 조합은 감지 못 함).
+const KPI_TONE: Record<KpiTone, { bg: string; bgFlash: string; ring: string; ringFlash: string }> = {
+  blue: { bg: "bg-blue-500/5", bgFlash: "bg-blue-500/25", ring: "ring-blue-500/20", ringFlash: "ring-blue-400/60" },
+  emerald: { bg: "bg-emerald-500/5", bgFlash: "bg-emerald-500/25", ring: "ring-emerald-500/20", ringFlash: "ring-emerald-400/60" },
+  amber: { bg: "bg-amber-500/5", bgFlash: "bg-amber-500/25", ring: "ring-amber-500/20", ringFlash: "ring-amber-400/60" },
+  red: { bg: "bg-red-500/5", bgFlash: "bg-red-500/25", ring: "ring-red-500/20", ringFlash: "ring-red-400/60" },
+  sky: { bg: "bg-sky-500/5", bgFlash: "bg-sky-500/25", ring: "ring-sky-500/20", ringFlash: "ring-sky-400/60" },
+  purple: { bg: "bg-purple-500/5", bgFlash: "bg-purple-500/25", ring: "ring-purple-500/20", ringFlash: "ring-purple-400/60" },
+  cyan: { bg: "bg-cyan-500/5", bgFlash: "bg-cyan-500/25", ring: "ring-cyan-500/20", ringFlash: "ring-cyan-400/60" },
+  rose: { bg: "bg-rose-500/5", bgFlash: "bg-rose-500/25", ring: "ring-rose-500/20", ringFlash: "ring-rose-400/60" },
+  indigo: { bg: "bg-indigo-500/5", bgFlash: "bg-indigo-500/25", ring: "ring-indigo-500/20", ringFlash: "ring-indigo-400/60" },
+};
+
 function KpiCard({
-  icon, iconTone, label, value, valueTone, sub,
+  icon, iconTone, label, value, valueTone, sub, tone, flash,
 }: {
   icon: ReactNode; iconTone: string; label: string;
   value: string | number; valueTone?: string; sub?: ReactNode;
+  tone: KpiTone; flash: boolean;
 }) {
+  const t = KPI_TONE[tone];
   return (
-    <div className="rounded-xl bg-slate-800 p-4 ring-1 ring-slate-700">
+    <div
+      className={`rounded-xl p-4 ring-1 transition-colors duration-700 ${
+        flash ? `${t.bgFlash} ${t.ringFlash}` : `${t.bg} ${t.ring}`
+      }`}
+    >
       <div className="mb-2 flex items-center gap-2">
         <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${iconTone}`}>{icon}</span>
         <span className="text-[13px] font-medium text-slate-400">{label}</span>
@@ -110,6 +160,28 @@ export default function HomePage() {
     if (!sites) return null;
     return sites.reduce((sum, s) => sum + countRtoExceed(s.telemetry?.points ?? []), 0);
   }, [sites]);
+
+  // KPI 카드에 실제로 표시되는 문자열 그대로를 기준으로 "바뀌었는지"를 판단한다(원시 실수값
+  // 기준이면 화면엔 안 보이는 소수점 떨림에도 매번 깜빡여서 의미가 없다).
+  const totalSitesDisplay = sites ? String(totalSites) : "-";
+  const normalCountDisplay = sites ? String(normalCount) : "-";
+  const warningCountDisplay = sites ? String(warningSites.length) : "-";
+  const dangerCountDisplay = sites ? String(dangerSites.length) : "-";
+  const avgRttDisplay = avgRtt !== null ? `${avgRtt.toFixed(0)}ms` : "-";
+  const avgJitterDisplay = avgJitter !== null ? `${avgJitter.toFixed(1)}ms` : "-";
+  const lossSiteDisplay = sites ? `${lossSiteCount}/${totalSites}` : "-";
+  const lossRateDisplay = lossRatePct !== null ? `${lossRatePct.toFixed(1)}%` : "-";
+  const rtoDisplay = rtoExceedCount !== null ? `${rtoExceedCount}건` : "-";
+
+  const totalFlash = useFlashOnChange(totalSitesDisplay);
+  const normalFlash = useFlashOnChange(normalCountDisplay);
+  const warningFlash = useFlashOnChange(warningCountDisplay);
+  const dangerFlash = useFlashOnChange(dangerCountDisplay);
+  const rttFlash = useFlashOnChange(avgRttDisplay);
+  const jitterFlash = useFlashOnChange(avgJitterDisplay);
+  const lossSiteFlash = useFlashOnChange(lossSiteDisplay);
+  const lossRateFlash = useFlashOnChange(lossRateDisplay);
+  const rtoFlash = useFlashOnChange(rtoDisplay);
 
   // KPI 변화율 - 저장된 과거 기준값이 없으므로, 지금 이미 받아온 폴링 창의 앞/뒤 절반 평균을
   // 비교한 실제 추세다(지어낸 "전일 대비"가 아님). 사이트별로 구해서 평균낸다.
@@ -239,20 +311,22 @@ export default function HomePage() {
 
       {/* KPI 카드 */}
       <section className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        <KpiCard icon={<IconFactory className="h-4 w-4 text-blue-300" />} iconTone="bg-blue-500/10" label="전체 사이트" value={sites ? totalSites : "-"} />
-        <KpiCard icon={<IconCheckCircle className="h-4 w-4 text-emerald-300" />} iconTone="bg-emerald-500/10" label="정상 사이트" value={sites ? normalCount : "-"} valueTone="text-emerald-400" />
-        <KpiCard icon={<IconAlertTriangle className="h-4 w-4 text-amber-300" />} iconTone="bg-amber-500/10" label="경고 사이트" value={sites ? warningSites.length : "-"} valueTone={warningSites.length > 0 ? "text-amber-400" : "text-white"} />
-        <KpiCard icon={<IconAlertOctagon className="h-4 w-4 text-red-300" />} iconTone="bg-red-500/10" label="위험 사이트" value={sites ? dangerSites.length : "-"} valueTone={dangerSites.length > 0 ? "text-red-400" : "text-white"} />
-        <KpiCard icon={<IconActivity className="h-4 w-4 text-sky-300" />} iconTone="bg-sky-500/10" label="평균 RTT" value={avgRtt !== null ? `${avgRtt.toFixed(0)}ms` : "-"} sub={<DeltaBadge pct={rttDeltaPct} />} />
-        <KpiCard icon={<IconWaves className="h-4 w-4 text-purple-300" />} iconTone="bg-purple-500/10" label="평균 Jitter" value={avgJitter !== null ? `${avgJitter.toFixed(1)}ms` : "-"} sub={<DeltaBadge pct={jitterDeltaPct} />} />
-        <KpiCard icon={<IconDroplet className="h-4 w-4 text-cyan-300" />} iconTone="bg-cyan-500/10" label="손실 감지 사이트" value={sites ? `${lossSiteCount}/${totalSites}` : "-"} />
-        <KpiCard icon={<IconDroplet className="h-4 w-4 text-rose-300" />} iconTone="bg-rose-500/10" label="패킷 손실률" value={lossRatePct !== null ? `${lossRatePct.toFixed(1)}%` : "-"} sub={<DeltaBadge pct={lossDeltaPct} />} />
+        <KpiCard icon={<IconFactory className="h-4 w-4 text-blue-300" />} iconTone="bg-blue-500/10" label="전체 사이트" value={totalSitesDisplay} tone="blue" flash={totalFlash} />
+        <KpiCard icon={<IconCheckCircle className="h-4 w-4 text-emerald-300" />} iconTone="bg-emerald-500/10" label="정상 사이트" value={normalCountDisplay} valueTone="text-emerald-400" tone="emerald" flash={normalFlash} />
+        <KpiCard icon={<IconAlertTriangle className="h-4 w-4 text-amber-300" />} iconTone="bg-amber-500/10" label="경고 사이트" value={warningCountDisplay} valueTone={warningSites.length > 0 ? "text-amber-400" : "text-white"} tone="amber" flash={warningFlash} />
+        <KpiCard icon={<IconAlertOctagon className="h-4 w-4 text-red-300" />} iconTone="bg-red-500/10" label="위험 사이트" value={dangerCountDisplay} valueTone={dangerSites.length > 0 ? "text-red-400" : "text-white"} tone="red" flash={dangerFlash} />
+        <KpiCard icon={<IconActivity className="h-4 w-4 text-sky-300" />} iconTone="bg-sky-500/10" label="평균 RTT" value={avgRttDisplay} sub={<DeltaBadge pct={rttDeltaPct} />} tone="sky" flash={rttFlash} />
+        <KpiCard icon={<IconWaves className="h-4 w-4 text-purple-300" />} iconTone="bg-purple-500/10" label="평균 Jitter" value={avgJitterDisplay} sub={<DeltaBadge pct={jitterDeltaPct} />} tone="purple" flash={jitterFlash} />
+        <KpiCard icon={<IconDroplet className="h-4 w-4 text-cyan-300" />} iconTone="bg-cyan-500/10" label="손실 감지 사이트" value={lossSiteDisplay} tone="cyan" flash={lossSiteFlash} />
+        <KpiCard icon={<IconDroplet className="h-4 w-4 text-rose-300" />} iconTone="bg-rose-500/10" label="패킷 손실률" value={lossRateDisplay} sub={<DeltaBadge pct={lossDeltaPct} />} tone="rose" flash={lossRateFlash} />
         <KpiCard
           icon={<IconRepeat className="h-4 w-4 text-indigo-300" />}
           iconTone="bg-indigo-500/10"
           label="TCP 재전송(추정)"
-          value={rtoExceedCount !== null ? `${rtoExceedCount}건` : "-"}
+          value={rtoDisplay}
           sub={<span className="text-[11px] text-slate-500">현재 창 기준</span>}
+          tone="indigo"
+          flash={rtoFlash}
         />
       </section>
 

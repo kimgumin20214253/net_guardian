@@ -82,7 +82,7 @@ export default function DiagnosisPage() {
 
       {!sites && <p className="mb-6 text-sm text-slate-400">사이트 목록을 불러오는 중입니다.</p>}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {(sites ?? []).map((site) => {
           const points = site.telemetry?.points ?? [];
           const latest = points[points.length - 1];
@@ -146,7 +146,11 @@ export default function DiagnosisPage() {
                     </p>
                   )}
                   {/* 체크리스트를 전부 완료하면 /scenario와 동일하게 자동으로 정상 복귀 처리한다. */}
-                  <ActionChecklist siteId={site.info.id} onComplete={() => resolveFault(site.info.id)} />
+                  <ActionChecklist
+                    siteId={site.info.id}
+                    onComplete={() => resolveFault(site.info.id)}
+                    showReference={false}
+                  />
                 </div>
               )}
 
