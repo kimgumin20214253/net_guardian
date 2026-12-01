@@ -137,3 +137,42 @@ export function IconCalendarClock({ className }: IconProps) {
     </svg>
   );
 }
+
+export function IconShield({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 3.3 19 6v5.2c0 5-3 8.6-7 9.9-4-1.3-7-4.9-7-9.9V6l7-2.7Z" />
+      <path d="m9 12 2.2 2.2L15.5 9.8" />
+    </svg>
+  );
+}
+
+export function IconSliders({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 6h16" />
+      <circle cx="9" cy="6" r="2" />
+      <path d="M4 12h16" />
+      <circle cx="15" cy="12" r="2" />
+      <path d="M4 18h16" />
+      <circle cx="7" cy="18" r="2" />
+    </svg>
+  );
+}
+
+export function IconWrench({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.5-.6-.6-2.5 2.3-2.3Z" />
+    </svg>
+  );
+}
+
+export function IconSettings({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M12 2.5v3M12 18.5v3M4.2 6.2l2.1 1.8M17.7 16l2.1 1.8M2.5 12h3M18.5 12h3M4.2 17.8l2.1-1.8M17.7 8l2.1-1.8" />
+    </svg>
+  );
+}

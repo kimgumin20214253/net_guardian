@@ -46,6 +46,7 @@ function MiniChart({
   title,
   color,
   domain,
+  ticks,
   showRtoLine,
 }: {
   sites: SiteState[];
@@ -54,6 +55,7 @@ function MiniChart({
   title: string;
   color: string;
   domain?: [number, number];
+  ticks?: number[];
   showRtoLine?: boolean;
 }) {
   const data = buildSeries(sites, pointCount, metric);
@@ -61,10 +63,10 @@ function MiniChart({
     <div>
       <p className="mb-1 text-[11px] font-semibold text-slate-400">{title}</p>
       <ResponsiveContainer width="100%" height={170}>
-        <LineChart data={data} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
+        <LineChart data={data} margin={{ top: 4, right: 12, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
           <XAxis dataKey="time" tick={AXIS_TICK} interval="preserveStartEnd" minTickGap={40} />
-          <YAxis tick={AXIS_TICK} domain={domain} width={34} />
+          <YAxis tick={AXIS_TICK} domain={domain} ticks={ticks} width={46} />
           <Tooltip contentStyle={TOOLTIP_STYLE} />
           {showRtoLine && (
             <ReferenceLine y={RTO_MIN_MS} stroke="#64748b" strokeDasharray="2 2" />
@@ -101,7 +103,7 @@ export default function OverviewMonitoringChart({
   return (
     <div className="space-y-3">
       <MiniChart sites={sites} pointCount={pointCount} metric="rtt" title="RTT (ms)" color="#f87171" showRtoLine />
-      <MiniChart sites={sites} pointCount={pointCount} metric="loss_flag" title="Packet Loss (0/1)" color="#fbbf24" domain={[0, 1]} />
+      <MiniChart sites={sites} pointCount={pointCount} metric="loss_flag" title="Packet Loss (0/1)" color="#fbbf24" domain={[0, 1]} ticks={[0, 1]} />
       <MiniChart sites={sites} pointCount={pointCount} metric="jitter" title="Jitter (ms)" color="#4ade80" />
       <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
         {sites.map((site, i) => (
