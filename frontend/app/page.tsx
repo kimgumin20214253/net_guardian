@@ -14,12 +14,11 @@ import {
   SEVERITY_RANK,
 } from "@/lib/scenarioStyles";
 import { countRtoExceed, windowDeltaPct } from "@/lib/rtoEstimate";
-import OverviewTopologyMini from "@/components/OverviewTopologyMini";
 import OverviewMonitoringChart from "@/components/OverviewMonitoringChart";
 import FaultTypeDonut from "@/components/FaultTypeDonut";
 import {
   IconFactory, IconCheckCircle, IconAlertTriangle, IconAlertOctagon,
-  IconActivity, IconWaves, IconDroplet, IconRepeat, IconBell, IconShare, IconBrain,
+  IconActivity, IconWaves, IconDroplet, IconRepeat, IconBell, IconBrain,
 } from "@/components/DashboardIcons";
 
 const POINT_COUNT_OPTIONS = [50, 100, 200];
@@ -257,16 +256,8 @@ export default function HomePage() {
         />
       </section>
 
-      {/* 2번째 줄: 토폴로지 / 통합 모니터링 / AI 장애진단 */}
-      <section className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-[0.85fr_1.5fr_1fr]">
-        <div className="rounded-xl bg-slate-800 p-5 ring-1 ring-slate-700">
-          <div className="mb-3 flex items-center gap-2">
-            <IconShare className="h-4 w-4 text-slate-400" />
-            <h2 className="text-[15px] font-semibold text-white">네트워크 토폴로지</h2>
-          </div>
-          <OverviewTopologyMini sites={sites} />
-        </div>
-
+      {/* 2번째 줄: 통합 모니터링 / AI 장애진단 */}
+      <section className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
         <div className="rounded-xl bg-slate-800 p-5 ring-1 ring-slate-700">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
