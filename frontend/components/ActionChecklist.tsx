@@ -87,7 +87,7 @@ export default function ActionChecklist({
         <div>
           <p className="font-semibold text-blue-200">초동 조치 체크리스트</p>
           <span className="rounded-full bg-blue-500/10 px-2 py-0.5 text-[11px] font-medium text-blue-300">
-            AI 추천: {guide.name_ko}
+            추천 가이드: {guide.name_ko}
           </span>
         </div>
         {!isObservationOnly && (
