@@ -229,16 +229,32 @@ class PredictRequest(BaseModel):
 
 
 def build_prediction(row: dict) -> dict:
-    X = pd.DataFrame([{k: row[k] for k in FEATURES}])
-    label = int(model.predict(X)[0])
-    proba = None
-    if hasattr(model, "predict_proba"):
-        proba = {
-            str(cls): round(float(p), 4)
-            for cls, p in zip(model.classes_, model.predict_proba(X)[0])
-        }
-    info = SCENARIO_INFO[label]
-    return {"label": label, "probabilities": proba, **info}
+    return build_predictions_batch([row])[0]
+
+
+def build_predictions_batch(rows: list[dict]) -> list[dict]:
+    """여러 행을 한 번의 벡터 연산으로 예측한다. 행 하나씩 predict()/predict_proba()를
+    호출하면(DataFrame 생성 + sklearn 호출 오버헤드가 행마다 반복) 200행 기준 약 4초가
+    걸려 대시보드 폴링(3초 간격)을 못 따라가고 점점 뒤처지는 문제가 있었다(실측 확인:
+    200행 개별 호출 ~4초 vs 한 번에 배치 ~0.1초). 모델 출력 자체는 동일하다 - 한 행씩
+    넣으나 여러 행을 한 번에 넣으나 각 행의 예측 결과는 변하지 않는다."""
+    if not rows:
+        return []
+    X = pd.DataFrame([{k: row[k] for k in FEATURES} for row in rows])
+    labels = model.predict(X)
+    probas = model.predict_proba(X) if hasattr(model, "predict_proba") else None
+    results = []
+    for i, label in enumerate(labels):
+        label = int(label)
+        proba = None
+        if probas is not None:
+            proba = {
+                str(cls): round(float(p), 4)
+                for cls, p in zip(model.classes_, probas[i])
+            }
+        info = SCENARIO_INFO[label]
+        results.append({"label": label, "probabilities": proba, **info})
+    return results
 
 
 @app.get("/health")
@@ -468,32 +484,71 @@ def _stats_summary(csv_path: str) -> dict:
     }
 
 
+def _tail_csv_rows(csv_path: str, n: int) -> list[dict[str, str]]:
+    """CSV 전체를 매번 pandas로 재파싱하지 않고, 파일 끝에서부터 필요한 n줄만 읽는다.
+    수집이 몇 주씩 누적되어 파일이 커지면 "전체 재파싱"이 점점 느려져서 3초 폴링을
+    못 따라가고 대시보드가 몇 분씩 뒤처지는 문제가 있었다(사용자 VM에서 재현 확인 -
+    수집기 CSV는 실시간인데 API 응답만 묵은 데이터를 반환). 같은 "깨진 줄은 건너뛴다"
+    동작(기존 on_bad_lines='skip')을 필드 개수 비교로 재현한다."""
+    with open(csv_path, "rb") as f:
+        header = f.readline().decode("utf-8").strip().split(",")
+        header_end = f.tell()
+        f.seek(0, os.SEEK_END)
+        pos = f.tell()
+        buf = b""
+        while pos > header_end and buf.count(b"\n") <= n:
+            step = min(65536, pos - header_end)
+            pos -= step
+            f.seek(pos)
+            buf = f.read(step) + buf
+
+    lines = [ln for ln in buf.decode("utf-8", errors="ignore").split("\n") if ln.strip()]
+    rows = []
+    for line in lines[-n:]:
+        fields = line.split(",")
+        if len(fields) != len(header):
+            continue  # 수집기가 겹쳐 쓰는 등으로 깨진 줄은 건너뛴다 (기존 on_bad_lines='skip'과 동일)
+        row = dict(zip(header, fields))
+        if "label" in row:
+            row["true_label"] = row.pop("label")
+        rows.append(row)
+    return rows
+
+
 def _telemetry_latest(csv_path: str, n: int) -> dict:
     if os.path.exists(csv_path):
-        # 수집기가 겹쳐 실행되는 등으로 줄이 깨지는 경우가 있어, 깨진 줄은 버리고 나머지로 계속 진행한다.
-        df = pd.read_csv(csv_path, on_bad_lines="skip").tail(n)
+        rows: list[dict] = _tail_csv_rows(csv_path, n)
         source = "live"
-        df = df.rename(columns={"label": "true_label"})
     else:
         df = _load_demo_telemetry(n)
         source = "demo"
+        rows = df.to_dict("records") if not df.empty else []
 
-    if df.empty:
+    if not rows:
         return {"source": source, "points": []}
 
-    points = []
-    for _, row in df.iterrows():
-        pred = build_prediction(row.to_dict())
-        points.append(
-            {
-                "timestamp": str(row["timestamp"]),
-                "rtt": float(row["rtt"]),
-                "loss_flag": int(row["loss_flag"]),
-                "jitter": float(row["jitter"]),
-                "true_label": int(row["true_label"]) if "true_label" in row else None,
-                "predicted": pred,
-            }
-        )
+    typed_rows = [
+        {
+            "timestamp": str(row["timestamp"]),
+            "rtt": float(row["rtt"]),
+            "loss_flag": int(float(row["loss_flag"])),
+            "jitter": float(row["jitter"]),
+            "true_label": row.get("true_label"),
+        }
+        for row in rows
+    ]
+    preds = build_predictions_batch(typed_rows)
+    points = [
+        {
+            "timestamp": typed["timestamp"],
+            "rtt": typed["rtt"],
+            "loss_flag": typed["loss_flag"],
+            "jitter": typed["jitter"],
+            "true_label": int(float(typed["true_label"])) if typed["true_label"] not in (None, "") else None,
+            "predicted": pred,
+        }
+        for typed, pred in zip(typed_rows, preds)
+    ]
     return {"source": source, "points": points}
 
 
