@@ -11,7 +11,6 @@ import {
   IconCalendarClock,
   IconWrench,
   IconShield,
-  IconSettings,
 } from "@/components/DashboardIcons";
 
 type NavItem = {
@@ -100,19 +99,6 @@ export default function Sidebar() {
           </div>
         ))}
       </nav>
-
-      <div className="border-t border-slate-800 p-3">
-        <span
-          title="아직 구현되지 않은 화면입니다"
-          className="flex items-center gap-3 rounded-md px-3.5 py-3 text-base font-medium text-slate-600"
-        >
-          <IconSettings className="h-5 w-5 opacity-50" />
-          시스템 설정
-          <span className="ml-auto rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-            준비 중
-          </span>
-        </span>
-      </div>
     </aside>
   );
 }

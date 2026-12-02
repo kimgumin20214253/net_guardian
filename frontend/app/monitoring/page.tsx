@@ -151,7 +151,18 @@ function MonitoringPageInner() {
         </div>
       )}
 
-      {sites && <TrafficChart points={points} injectionTime={activeSite?.lastInjectionTime ?? null} />}
+      {sites && (
+        <TrafficChart
+          points={points}
+          injectionTime={activeSite?.lastInjectionTime ?? null}
+          syncId="traffic-main"
+          onBrushChange={() => {
+            // 실시간 폴링 중엔 3초마다 데이터 배열이 통째로 바뀌어 드래그 중간에 선택 구간이
+            // 흐트러지므로, Brush를 건드리는 순간 자동으로 일시정지해서 구간이 유지되게 한다.
+            if (!paused) togglePause();
+          }}
+        />
+      )}
 
       {compareSite && comparePoints && (
         <div className="mt-6">
@@ -164,7 +175,14 @@ function MonitoringPageInner() {
           <p className="mb-2 text-[11px] text-slate-500">
             두 사이트는 수신 시각이 서로 다를 수 있어 하나의 그래프에 겹치지 않고 따로 표시합니다.
           </p>
-          <TrafficChart points={comparePoints} injectionTime={compareSite.lastInjectionTime ?? null} />
+          <TrafficChart
+            points={comparePoints}
+            injectionTime={compareSite.lastInjectionTime ?? null}
+            syncId="traffic-compare"
+            onBrushChange={() => {
+              if (!paused) togglePause();
+            }}
+          />
         </div>
       )}
     </main>

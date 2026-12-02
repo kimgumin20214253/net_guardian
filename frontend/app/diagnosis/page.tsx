@@ -149,7 +149,6 @@ export default function DiagnosisPage() {
                   <ActionChecklist
                     siteId={site.info.id}
                     onComplete={() => resolveFault(site.info.id)}
-                    showReference={false}
                   />
                 </div>
               )}

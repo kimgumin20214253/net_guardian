@@ -355,7 +355,7 @@ export default function HomePage() {
           <OverviewMonitoringChart sites={sites} pointCount={pointCount} />
         </div>
 
-        <div className="rounded-xl bg-slate-800 p-5 ring-1 ring-slate-700">
+        <div className="flex flex-col rounded-xl bg-slate-800 p-5 ring-1 ring-slate-700">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <IconBrain className="h-4 w-4 text-slate-400" />
@@ -388,13 +388,13 @@ export default function HomePage() {
           {!sites ? (
             <p className="text-sm text-slate-400">불러오는 중입니다.</p>
           ) : !worstSite ? (
-            <div className="flex h-[260px] flex-col items-center justify-center gap-2 text-center">
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
               <IconCheckCircle className="h-8 w-8 text-emerald-400" />
               <p className="text-sm font-medium text-slate-200">전체 사이트 정상 운영중</p>
               <p className="text-xs text-slate-500">감지된 장애가 없습니다.</p>
             </div>
           ) : (
-            <div>
+            <div className="flex flex-1 flex-col">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-xs font-medium text-slate-500">장애 감지</span>
                 {worstConfidence !== null && worstConfidence !== undefined && (
@@ -409,14 +409,14 @@ export default function HomePage() {
               <p className="mb-3 text-sm text-slate-400">{worstSite.info.name}</p>
 
               {worstLatest && (
-                <div className="mb-3 space-y-1.5 rounded-lg bg-slate-900 p-3 text-xs text-slate-300">
-                  <p className="mb-1 font-semibold text-slate-400">실측 근거</p>
+                <div className="mb-4 flex flex-1 flex-col justify-center gap-2.5 rounded-lg bg-slate-900 p-4 text-sm text-slate-300">
+                  <p className="mb-1 text-sm font-semibold text-slate-400">실측 근거</p>
                   <div className="flex items-center justify-between">
-                    <span>RTT {worstLatest.rtt.toFixed(0)}ms</span>
+                    <span className="text-base">RTT {worstLatest.rtt.toFixed(0)}ms</span>
                     <DeltaBadge pct={worstRttDelta} />
                   </div>
-                  <p>패킷 손실률 {(worstLatest.loss_flag * 100).toFixed(0)}%</p>
-                  <p>Jitter {worstLatest.jitter.toFixed(1)}ms</p>
+                  <p className="text-base">패킷 손실률 {(worstLatest.loss_flag * 100).toFixed(0)}%</p>
+                  <p className="text-base">Jitter {worstLatest.jitter.toFixed(1)}ms</p>
                 </div>
               )}
 
