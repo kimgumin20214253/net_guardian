@@ -80,7 +80,7 @@ function MiniChart({
                 name={site.info.name.split(" - ")[0] ?? site.info.name}
                 stroke={SITE_COLORS[i] ?? color}
                 strokeWidth={2}
-                dot={false}
+                dot={{ r: 1.5, strokeWidth: 0 }}
                 connectNulls
               />
             ))}

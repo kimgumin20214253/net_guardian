@@ -81,7 +81,7 @@ export default function TrafficChart({
               name="RTT (ms)"
               stroke="#f87171"
               strokeWidth={3}
-              dot={false}
+              dot={{ r: 2, strokeWidth: 0 }}
             />
             <ReferenceLine
               y={RTO_MIN_MS}
@@ -113,7 +113,7 @@ export default function TrafficChart({
               name="Packet Loss (0/1)"
               stroke="#fbbf24"
               strokeWidth={3}
-              dot={false}
+              dot={{ r: 2, strokeWidth: 0 }}
             />
             {showInjectionLine && (
               <ReferenceLine x={injectionX!} stroke="#818cf8" strokeDasharray="4 4" label={{ value: "주입", position: "insideTopLeft", fill: "#818cf8", fontSize: 11 }} />
@@ -139,7 +139,7 @@ export default function TrafficChart({
               name="Jitter (ms)"
               stroke="#4ade80"
               strokeWidth={3}
-              dot={false}
+              dot={{ r: 2, strokeWidth: 0 }}
             />
             {showInjectionLine && (
               <ReferenceLine x={injectionX!} stroke="#818cf8" strokeDasharray="4 4" label={{ value: "주입", position: "insideTopLeft", fill: "#818cf8", fontSize: 11 }} />
