@@ -9,7 +9,6 @@ import {
   CartesianGrid,
   Legend,
   ReferenceLine,
-  Brush,
   ResponsiveContainer,
 } from "recharts";
 import type { TelemetryPoint } from "@/lib/api";
@@ -42,18 +41,13 @@ export default function TrafficChart({
   points,
   injectionTime,
   syncId = "traffic-chart",
-  onBrushChange,
 }: {
   points: TelemetryPoint[];
   /** 시나리오를 주입한 시각(원본 timestamp 형식). 넘기면 그래프에 "주입 시점" 세로선을 표시한다. */
   injectionTime?: string | null;
-  /** RTT/Loss/Jitter 3개 그래프의 구간 확대(Brush)·커서를 서로 동기화한다. 같은 화면에
-   *  두 TrafficChart(본 사이트 + 비교 사이트)를 같이 띄울 땐 서로 다른 값을 줘서 섞이지 않게 한다. */
+  /** RTT/Loss/Jitter 3개 그래프의 툴팁·커서를 서로 동기화한다. 같은 화면에 두 TrafficChart
+   *  (본 사이트 + 비교 사이트)를 같이 띄울 땐 서로 다른 값을 줘서 섞이지 않게 한다. */
   syncId?: string;
-  /** 사용자가 Brush를 드래그하기 시작한 순간 호출된다 - 실시간 폴링 중엔 3초마다 데이터
-   *  배열 자체가 통째로 바뀌어서 드래그 중간에 선택 구간이 흐트러지므로, 호출부에서 이
-   *  콜백으로 일시정지를 걸어 드래그가 끊기지 않게 한다. */
-  onBrushChange?: () => void;
 }) {
   const data = toChartData(points);
   const injectionX = injectionTime ? toChartTime(injectionTime) : null;
@@ -98,7 +92,6 @@ export default function TrafficChart({
             {showInjectionLine && (
               <ReferenceLine x={injectionX!} stroke="#818cf8" strokeDasharray="4 4" label={{ value: "주입", position: "insideTopLeft", fill: "#818cf8", fontSize: 11 }} />
             )}
-            <Brush dataKey="time" height={20} stroke="#475569" fill="#1e293b" travellerWidth={8} onChange={onBrushChange} />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -125,7 +118,6 @@ export default function TrafficChart({
             {showInjectionLine && (
               <ReferenceLine x={injectionX!} stroke="#818cf8" strokeDasharray="4 4" label={{ value: "주입", position: "insideTopLeft", fill: "#818cf8", fontSize: 11 }} />
             )}
-            <Brush dataKey="time" height={20} stroke="#475569" fill="#1e293b" travellerWidth={8} onChange={onBrushChange} />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -152,7 +144,6 @@ export default function TrafficChart({
             {showInjectionLine && (
               <ReferenceLine x={injectionX!} stroke="#818cf8" strokeDasharray="4 4" label={{ value: "주입", position: "insideTopLeft", fill: "#818cf8", fontSize: 11 }} />
             )}
-            <Brush dataKey="time" height={20} stroke="#475569" fill="#1e293b" travellerWidth={8} onChange={onBrushChange} />
           </LineChart>
         </ResponsiveContainer>
       </div>

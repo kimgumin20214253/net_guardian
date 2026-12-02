@@ -156,11 +156,6 @@ function MonitoringPageInner() {
           points={points}
           injectionTime={activeSite?.lastInjectionTime ?? null}
           syncId="traffic-main"
-          onBrushChange={() => {
-            // 실시간 폴링 중엔 3초마다 데이터 배열이 통째로 바뀌어 드래그 중간에 선택 구간이
-            // 흐트러지므로, Brush를 건드리는 순간 자동으로 일시정지해서 구간이 유지되게 한다.
-            if (!paused) togglePause();
-          }}
         />
       )}
 
@@ -179,9 +174,6 @@ function MonitoringPageInner() {
             points={comparePoints}
             injectionTime={compareSite.lastInjectionTime ?? null}
             syncId="traffic-compare"
-            onBrushChange={() => {
-              if (!paused) togglePause();
-            }}
           />
         </div>
       )}
