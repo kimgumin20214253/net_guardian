@@ -3,14 +3,17 @@
 import { LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine, ResponsiveContainer, type DotItemDotProps } from "recharts";
 import type { SiteState } from "@/lib/useMultiSiteTelemetry";
 import { RTO_MIN_MS } from "@/lib/rtoEstimate";
-import { pickPollDotIndices } from "@/lib/pollDots";
+import { pickPollDotRoles, POLL_DOT_COLORS, type PollDotRole } from "@/lib/pollDots";
 
-/** 3초 폴링 시점(화면에 "현재 수치"로 찍히는 순간)에 해당하는 샘플에만 점을 찍는다. */
-function makePollDot(markedIndices: Set<number>, color: string) {
+/** 3초 폴링 시점(화면에 "현재 수치"로 찍히는 순간)에 해당하는 샘플에만 점을 찍는다.
+ *  현재/이전/그 이전 값을 색으로 구분해서 한눈에 비교할 수 있게 한다. */
+function makePollDot(roles: Map<number, PollDotRole>) {
   return function PollDot(props: DotItemDotProps) {
     const { cx, cy, index, value } = props;
-    if (value === null || value === undefined || !markedIndices.has(index)) return null;
-    return <circle cx={cx} cy={cy} r={1.5} fill={color} stroke="none" />;
+    const role = roles.get(index);
+    if (value === null || value === undefined || !role) return null;
+    const r = role === "current" ? 3 : role === "previous" ? 2.5 : 1.5;
+    return <circle cx={cx} cy={cy} r={r} fill={POLL_DOT_COLORS[role]} stroke="#0f172a" strokeWidth={role === "rest" ? 0 : 0.75} />;
   };
 }
 
@@ -69,7 +72,7 @@ function MiniChart({
   showRtoLine?: boolean;
 }) {
   const data = buildSeries(sites, pointCount, metric);
-  const pollDotIndices = pickPollDotIndices(data.map((r) => String(r.time)));
+  const pollDotRoles = pickPollDotRoles(data.map((r) => String(r.time)));
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <p className="mb-1 flex-shrink-0 text-[11px] font-semibold text-slate-400">{title}</p>
@@ -91,7 +94,7 @@ function MiniChart({
                 name={site.info.name.split(" - ")[0] ?? site.info.name}
                 stroke={SITE_COLORS[i] ?? color}
                 strokeWidth={2}
-                dot={makePollDot(pollDotIndices, SITE_COLORS[i] ?? color)}
+                dot={makePollDot(pollDotRoles)}
                 connectNulls
               />
             ))}

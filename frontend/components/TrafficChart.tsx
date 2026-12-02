@@ -13,15 +13,17 @@ import {
   type DotItemDotProps,
 } from "recharts";
 import type { TelemetryPoint } from "@/lib/api";
-import { pickPollDotIndices } from "@/lib/pollDots";
+import { pickPollDotRoles, POLL_DOT_COLORS, type PollDotRole } from "@/lib/pollDots";
 
 /** 3초 폴링 시점(화면에 "현재 수치"로 찍히는 순간)에 해당하는 샘플에만 점을 찍는다.
- *  그 외 샘플은 선으로만 이어지고, 그 순간에 해당하는 점만 작게 표시한다. */
-function makePollDot(markedIndices: Set<number>, color: string) {
+ *  현재/이전/그 이전 값을 색으로 구분해서 한눈에 비교할 수 있게 한다. */
+function makePollDot(roles: Map<number, PollDotRole>) {
   return function PollDot(props: DotItemDotProps) {
     const { cx, cy, index, value } = props;
-    if (value === null || value === undefined || !markedIndices.has(index)) return null;
-    return <circle cx={cx} cy={cy} r={2.5} fill={color} stroke="none" />;
+    const role = roles.get(index);
+    if (value === null || value === undefined || !role) return null;
+    const r = role === "current" ? 4 : role === "previous" ? 3.5 : 2.5;
+    return <circle cx={cx} cy={cy} r={r} fill={POLL_DOT_COLORS[role]} stroke="#0f172a" strokeWidth={role === "rest" ? 0 : 1} />;
   };
 }
 
@@ -62,7 +64,7 @@ export default function TrafficChart({
   syncId?: string;
 }) {
   const data = toChartData(points);
-  const pollDotIndices = pickPollDotIndices(points.map((p) => p.timestamp));
+  const pollDotRoles = pickPollDotRoles(points.map((p) => p.timestamp));
   const injectionX = injectionTime ? toChartTime(injectionTime) : null;
   // 폴링 윈도우(최근 50건)에서 이미 밀려나간 주입 시점은 표시하지 않는다 (엉뚱한 위치에 선이 남는 것 방지)
   const showInjectionLine = injectionX !== null && data.some((d) => d.time === injectionX);
@@ -94,7 +96,7 @@ export default function TrafficChart({
               name="RTT (ms)"
               stroke="#f87171"
               strokeWidth={3}
-              dot={makePollDot(pollDotIndices, "#f87171")}
+              dot={makePollDot(pollDotRoles)}
             />
             <ReferenceLine
               y={RTO_MIN_MS}
@@ -126,7 +128,7 @@ export default function TrafficChart({
               name="Packet Loss (0/1)"
               stroke="#fbbf24"
               strokeWidth={3}
-              dot={makePollDot(pollDotIndices, "#fbbf24")}
+              dot={makePollDot(pollDotRoles)}
             />
             {showInjectionLine && (
               <ReferenceLine x={injectionX!} stroke="#818cf8" strokeDasharray="4 4" label={{ value: "주입", position: "insideTopLeft", fill: "#818cf8", fontSize: 11 }} />
@@ -152,7 +154,7 @@ export default function TrafficChart({
               name="Jitter (ms)"
               stroke="#4ade80"
               strokeWidth={3}
-              dot={makePollDot(pollDotIndices, "#4ade80")}
+              dot={makePollDot(pollDotRoles)}
             />
             {showInjectionLine && (
               <ReferenceLine x={injectionX!} stroke="#818cf8" strokeDasharray="4 4" label={{ value: "주입", position: "insideTopLeft", fill: "#818cf8", fontSize: 11 }} />
