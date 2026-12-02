@@ -8,7 +8,9 @@ backend/inspect_fault_tiers.py 의 실행 결과에 정리되어 있다. 요약�
   적용해보니, 지연 샘플의 83.5%는 재전송 신호가 전혀 없는 "순수 지연"이지만 16.5%는
   최근 15건 중 1~2건꼴로 RTO를 초과한 "재전송 신호 혼재" 샘플이었다 (논문 표3의
   "지연 조건에서도 재전송 25% 발생"과 같은 현상). 후자는 유실로 번질 조짐일 수 있어
-  별도 사례로 분리한다.
+  별도 사례로 분리한다. 타임아웃(loss_flag=1)은 RTT를 잴 수 없어 RTO 초과로는 안 잡히지만
+  "느리기만 한" 순수 지연도 아니므로, 최근 15건 중 유실이 1건이라도 있으면 같은 사례로 본다
+  (학습 데이터의 지연 샘플에는 유실이 0건이라 위 비율은 이 조건을 넣어도 그대로다).
 - 유실(C) - 5가지: 최근 15건 중 RTO를 초과한 건수(0~4건 이상)를 그대로 단계로 쓴다
   (3분위 대신 실제 건수 분포 - inspect_fault_tiers.py 5번 출력으로 확인).
 - 복합(D) - 4가지: 장애 전환 후 첫 5초(전체의 69.6%, 사실상 아직 정상 설정이 남아있는
@@ -93,10 +95,10 @@ CASES: dict[str, dict] = {
         "cli_command": "tc qdisc change dev eth0 root tbf rate 1mbit burst 32kbit latency 400ms",
     },
     "b2": {
-        "name_ko": "지연 장애 · 재전송 신호 혼재",
+        "name_ko": "지연 장애 · 재전송·유실 신호 혼재",
         "action_guide": (
             "1. 스위치 포트별 출력 드롭 카운터 점검, QoS 정책 적용(지연 조치는 동일)\n"
-            "2. 패킷 순서 변경(reordering)이나 숨은 재전송이 섞여 있을 수 있음 - loss_flag 추이를 함께 모니터링\n"
+            "2. 패킷 순서 변경(reordering)이나 숨은 재전송, 타임아웃(유실)이 섞여 있을 수 있음 - loss_flag 추이를 함께 모니터링\n"
             "3. 유실로 번지는 조짐이 있으면 유실 장애 가이드로 전환"
         ),
         "reference": (
@@ -242,7 +244,8 @@ def classify_case(scenario: str, recent_df: pd.DataFrame, fault_elapsed_sec: flo
     rto_rate = _recent_rate(exceed_flags)
 
     if scenario == "B":
-        return "b2" if rto_rate > 0 else "b1"
+        # 늦게라도 온 응답(RTO 초과)과 아예 안 온 응답(유실) 중 하나라도 있으면 순수 지연이 아니다.
+        return "b2" if rto_rate > 0 or _recent_rate(loss_flags) > 0 else "b1"
 
     if scenario == "C":
         count = round(rto_rate * WINDOW)
