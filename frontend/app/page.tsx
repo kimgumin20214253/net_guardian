@@ -330,12 +330,11 @@ export default function HomePage() {
         />
       </section>
 
-      {/* 2번째 줄: 통합 모니터링 / AI 장애진단 */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr] lg:items-start">
-        {/* 좌측: 실시간 네트워크 모니터링 - 그래프는 보기 좋은 고정 크기로, 우측 스택 높이에
-            억지로 맞춰 늘리지 않는다(늘리면 그래프가 너무 커짐). */}
-        <div className="rounded-xl bg-slate-800 p-5 ring-1 ring-slate-700">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      {/* 2번째 줄: 실시간 모니터링 / AI 장애진단 + 사이트별 상태 */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr] lg:items-stretch">
+        {/* 좌측: 실시간 네트워크 모니터링 - 우측(AI진단+사이트상태) 높이에 맞춰 늘어난다 */}
+        <div className="flex h-full flex-col rounded-xl bg-slate-800 p-5 ring-1 ring-slate-700">
+          <div className="mb-3 flex flex-shrink-0 flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <IconActivity className="h-4 w-4 text-slate-400" />
               <h2 className="text-[15px] font-semibold text-white">실시간 네트워크 모니터링</h2>
@@ -354,10 +353,12 @@ export default function HomePage() {
               ))}
             </div>
           </div>
-          <OverviewMonitoringChart sites={sites} pointCount={pointCount} />
+          <div className="min-h-0 flex-1">
+            <OverviewMonitoringChart sites={sites} pointCount={pointCount} />
+          </div>
         </div>
 
-        {/* 우측: AI 장애진단 / 사이트별 상태 / 최근 이벤트 / 장애유형분포를 세로로 쌓는다 */}
+        {/* 우측: AI 장애진단 + 사이트별 상태를 세로로 쌓는다 */}
         <div className="flex flex-col gap-4">
         <div className="flex flex-col rounded-xl bg-slate-800 p-5 ring-1 ring-slate-700">
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -466,7 +467,11 @@ export default function HomePage() {
             })}
           </div>
         </div>
+        </div>
+      </section>
 
+      {/* 3번째 줄: 최근 이벤트 / 장애유형분포 */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
         <div className="rounded-xl bg-slate-800 p-5 ring-1 ring-slate-700">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-[15px] font-semibold text-white">최근 이벤트</h2>
@@ -494,7 +499,6 @@ export default function HomePage() {
         <div className="rounded-xl bg-slate-800 p-5 ring-1 ring-slate-700">
           <h2 className="mb-3 text-[15px] font-semibold text-white">장애 유형 분포 (최근 24시간)</h2>
           <FaultTypeDonut />
-        </div>
         </div>
       </section>
     </main>
