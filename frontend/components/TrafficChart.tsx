@@ -10,8 +10,20 @@ import {
   Legend,
   ReferenceLine,
   ResponsiveContainer,
+  type DotItemDotProps,
 } from "recharts";
 import type { TelemetryPoint } from "@/lib/api";
+import { pickPollDotIndices } from "@/lib/pollDots";
+
+/** 3초 폴링 시점(화면에 "현재 수치"로 찍히는 순간)에 해당하는 샘플에만 점을 찍는다.
+ *  그 외 샘플은 선으로만 이어지고, 그 순간에 해당하는 점만 작게 표시한다. */
+function makePollDot(markedIndices: Set<number>, color: string) {
+  return function PollDot(props: DotItemDotProps) {
+    const { cx, cy, index, value } = props;
+    if (value === null || value === undefined || !markedIndices.has(index)) return null;
+    return <circle cx={cx} cy={cy} r={2.5} fill={color} stroke="none" />;
+  };
+}
 
 // backend/fault_tiers.py의 RTO_MIN_MS와 같은 값(RFC 6298 RTO 최소값). 실제 RTO는 그 사이트의
 // SRTT/RTTVAR에 따라 이보다 커질 수 있으므로, 이 선은 "장애 기준선"이 아니라 "재전송 추정이
@@ -50,6 +62,7 @@ export default function TrafficChart({
   syncId?: string;
 }) {
   const data = toChartData(points);
+  const pollDotIndices = pickPollDotIndices(points.map((p) => p.timestamp));
   const injectionX = injectionTime ? toChartTime(injectionTime) : null;
   // 폴링 윈도우(최근 50건)에서 이미 밀려나간 주입 시점은 표시하지 않는다 (엉뚱한 위치에 선이 남는 것 방지)
   const showInjectionLine = injectionX !== null && data.some((d) => d.time === injectionX);
@@ -81,7 +94,7 @@ export default function TrafficChart({
               name="RTT (ms)"
               stroke="#f87171"
               strokeWidth={3}
-              dot={{ r: 2, strokeWidth: 0 }}
+              dot={makePollDot(pollDotIndices, "#f87171")}
             />
             <ReferenceLine
               y={RTO_MIN_MS}
@@ -113,7 +126,7 @@ export default function TrafficChart({
               name="Packet Loss (0/1)"
               stroke="#fbbf24"
               strokeWidth={3}
-              dot={{ r: 2, strokeWidth: 0 }}
+              dot={makePollDot(pollDotIndices, "#fbbf24")}
             />
             {showInjectionLine && (
               <ReferenceLine x={injectionX!} stroke="#818cf8" strokeDasharray="4 4" label={{ value: "주입", position: "insideTopLeft", fill: "#818cf8", fontSize: 11 }} />
@@ -139,7 +152,7 @@ export default function TrafficChart({
               name="Jitter (ms)"
               stroke="#4ade80"
               strokeWidth={3}
-              dot={{ r: 2, strokeWidth: 0 }}
+              dot={makePollDot(pollDotIndices, "#4ade80")}
             />
             {showInjectionLine && (
               <ReferenceLine x={injectionX!} stroke="#818cf8" strokeDasharray="4 4" label={{ value: "주입", position: "insideTopLeft", fill: "#818cf8", fontSize: 11 }} />
