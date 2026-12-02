@@ -60,33 +60,31 @@ function MiniChart({
 }) {
   const data = buildSeries(sites, pointCount, metric);
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <p className="mb-1 flex-shrink-0 text-[11px] font-semibold text-slate-400">{title}</p>
-      <div className="min-h-[120px] flex-1">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 4, right: 12, left: 4, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
-            <XAxis dataKey="time" tick={AXIS_TICK} interval="preserveStartEnd" minTickGap={40} />
-            <YAxis tick={AXIS_TICK} domain={domain} ticks={ticks} width={46} />
-            <Tooltip contentStyle={TOOLTIP_STYLE} />
-            {showRtoLine && (
-              <ReferenceLine y={RTO_MIN_MS} stroke="#64748b" strokeDasharray="2 2" />
-            )}
-            {sites.map((site, i) => (
-              <Line
-                key={site.info.id}
-                type="monotone"
-                dataKey={`s${i}`}
-                name={site.info.name.split(" - ")[0] ?? site.info.name}
-                stroke={SITE_COLORS[i] ?? color}
-                strokeWidth={2}
-                dot={false}
-                connectNulls
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+    <div className="flex-shrink-0">
+      <p className="mb-1 text-[11px] font-semibold text-slate-400">{title}</p>
+      <ResponsiveContainer width="100%" height={110}>
+        <LineChart data={data} margin={{ top: 4, right: 12, left: 4, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
+          <XAxis dataKey="time" tick={AXIS_TICK} interval="preserveStartEnd" minTickGap={40} />
+          <YAxis tick={AXIS_TICK} domain={domain} ticks={ticks} width={46} />
+          <Tooltip contentStyle={TOOLTIP_STYLE} />
+          {showRtoLine && (
+            <ReferenceLine y={RTO_MIN_MS} stroke="#64748b" strokeDasharray="2 2" />
+          )}
+          {sites.map((site, i) => (
+            <Line
+              key={site.info.id}
+              type="monotone"
+              dataKey={`s${i}`}
+              name={site.info.name.split(" - ")[0] ?? site.info.name}
+              stroke={SITE_COLORS[i] ?? color}
+              strokeWidth={2}
+              dot={false}
+              connectNulls
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
     </div>
   );
 }
@@ -103,11 +101,11 @@ export default function OverviewMonitoringChart({
   }
 
   return (
-    <div className="flex h-full flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <MiniChart sites={sites} pointCount={pointCount} metric="rtt" title="RTT (ms)" color="#f87171" showRtoLine />
       <MiniChart sites={sites} pointCount={pointCount} metric="loss_flag" title="Packet Loss (0/1)" color="#fbbf24" domain={[0, 1]} ticks={[0, 1]} />
       <MiniChart sites={sites} pointCount={pointCount} metric="jitter" title="Jitter (ms)" color="#4ade80" />
-      <div className="flex flex-shrink-0 flex-wrap items-center justify-center gap-4 pt-1">
+      <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
         {sites.map((site, i) => (
           <span key={site.info.id} className="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span className="h-2 w-2 rounded-full" style={{ background: SITE_COLORS[i] }} />

@@ -331,10 +331,11 @@ export default function HomePage() {
       </section>
 
       {/* 2번째 줄: 통합 모니터링 / AI 장애진단 */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr] lg:items-stretch">
-        {/* 좌측: 실시간 네트워크 모니터링 - 우측 스택 전체 높이에 맞춰 늘어난다 */}
-        <div className="flex h-full flex-col rounded-xl bg-slate-800 p-5 ring-1 ring-slate-700">
-          <div className="mb-3 flex flex-shrink-0 flex-wrap items-center justify-between gap-2">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr] lg:items-start">
+        {/* 좌측: 실시간 네트워크 모니터링 - 그래프는 보기 좋은 고정 크기로, 우측 스택 높이에
+            억지로 맞춰 늘리지 않는다(늘리면 그래프가 너무 커짐). */}
+        <div className="rounded-xl bg-slate-800 p-5 ring-1 ring-slate-700">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <IconActivity className="h-4 w-4 text-slate-400" />
               <h2 className="text-[15px] font-semibold text-white">실시간 네트워크 모니터링</h2>
@@ -353,9 +354,7 @@ export default function HomePage() {
               ))}
             </div>
           </div>
-          <div className="min-h-0 flex-1">
-            <OverviewMonitoringChart sites={sites} pointCount={pointCount} />
-          </div>
+          <OverviewMonitoringChart sites={sites} pointCount={pointCount} />
         </div>
 
         {/* 우측: AI 장애진단 / 사이트별 상태 / 최근 이벤트 / 장애유형분포를 세로로 쌓는다 */}
@@ -438,7 +437,7 @@ export default function HomePage() {
         <div className="rounded-xl bg-slate-800 p-5 ring-1 ring-slate-700">
           <h2 className="mb-4 text-[15px] font-semibold text-white">사이트별 네트워크 상태</h2>
           {!sites && <p className="text-sm text-slate-400">사이트 목록을 불러오는 중입니다.</p>}
-          <div className="grid grid-cols-1 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {(sites ?? []).map((site) => {
               const latest = latestOf(site);
               return (
