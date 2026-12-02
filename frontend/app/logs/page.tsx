@@ -11,25 +11,25 @@ import type { SiteId } from "@/lib/api";
 const VALID_SITE_IDS: SiteId[] = ["site-1", "site-2", "site-3"];
 
 const LEVEL_BY_SEVERITY: Record<string, string> = {
-  ok: "INFO",
-  warning: "WARN",
-  danger: "DANGER",
-  critical: "CRITICAL",
+  ok: "정상",
+  warning: "지연",
+  danger: "유실",
+  critical: "복합",
 };
 
 const SEVERITY_FILTERS = [
   { value: "all", label: "전체" },
-  { value: "ok", label: "INFO" },
-  { value: "warning", label: "WARN" },
-  { value: "danger", label: "DANGER" },
-  { value: "critical", label: "CRITICAL" },
-  { value: "recovered", label: "RECOVERED" },
+  { value: "ok", label: "정상" },
+  { value: "warning", label: "지연" },
+  { value: "danger", label: "유실" },
+  { value: "critical", label: "복합" },
+  { value: "recovered", label: "정상 복구" },
 ];
 
 type LogRow = PointWithTransition & { siteId: SiteId; siteName: string };
 
 function levelFor(p: LogRow) {
-  return p.transition === "recovered" ? "RECOVERED" : LEVEL_BY_SEVERITY[p.predicted.severity];
+  return p.transition === "recovered" ? "정상 복구" : LEVEL_BY_SEVERITY[p.predicted.severity];
 }
 
 function formatDuration(sec: number) {

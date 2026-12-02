@@ -488,7 +488,7 @@ export default function HomePage() {
                   <span className={`ml-auto flex-shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${
                     ev.type === "fault_started" ? SCENARIO_BADGE[ev.scenario] : "bg-emerald-500/10 text-emerald-400"
                   }`}>
-                    {ev.type === "fault_started" ? SCENARIO_NAME_KO[ev.scenario].toUpperCase() : "RECOVER"}
+                    {ev.type === "fault_started" ? SCENARIO_NAME_KO[ev.scenario] : "정상 복구"}
                   </span>
                 </li>
               ))}
